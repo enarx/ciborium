@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use alloc::string::{String, ToString};
-use core::fmt::{Debug, Display, Formatter, Result};
+use alloc::string::String;
+use core::fmt::{Debug, Display, Formatter, Result, Write};
 
 use serde::de::{Error as DeError, StdError};
 
@@ -65,9 +65,34 @@ impl<T: Debug> Display for Error<T> {
 
 impl<T: Debug> StdError for Error<T> {}
 
+struct FallibleString(String);
+
+impl Write for FallibleString {
+    #[inline]
+    fn write_str(&mut self, s: &str) -> Result {
+        if self.0.try_reserve(s.len()).is_err() {
+            self.0
+                .try_reserve_exact(s.len())
+                .map_err(|_| core::fmt::Error)?;
+        }
+        self.0.push_str(s);
+        Ok(())
+    }
+}
+
+#[cold]
+pub(crate) fn format_fallible(msg: impl Display) -> String {
+    let mut out = FallibleString(String::new());
+    if write!(out, "{msg}").is_ok() {
+        out.0
+    } else {
+        String::new()
+    }
+}
+
 impl<T: Debug> DeError for Error<T> {
     #[inline]
     fn custom<U: Display>(msg: U) -> Self {
-        Self::Semantic(None, msg.to_string())
+        Self::Semantic(None, format_fallible(msg))
     }
 }

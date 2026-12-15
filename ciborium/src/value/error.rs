@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use alloc::string::{String, ToString};
+use alloc::string::String;
+
+use crate::de::format_fallible;
 
 /// The error when serializing to/from a `Value`
 #[derive(Clone, Debug)]
@@ -20,13 +22,13 @@ impl serde::de::StdError for Error {}
 impl serde::de::Error for Error {
     #[inline]
     fn custom<T: core::fmt::Display>(msg: T) -> Self {
-        Self::Custom(msg.to_string())
+        Self::Custom(format_fallible(msg))
     }
 }
 
 impl serde::ser::Error for Error {
     #[inline]
     fn custom<T: core::fmt::Display>(msg: T) -> Self {
-        Self::Custom(msg.to_string())
+        Self::Custom(format_fallible(msg))
     }
 }
