@@ -141,8 +141,9 @@ impl<R: Read> Decoder<R> {
     /// be called immediately after first pulling a `Header::Bytes(len)` from
     /// the wire and `len` must be provided to this function from that value.
     ///
-    /// The `buf` parameter provides a buffer used when reading in the segmented
-    /// bytes. A large buffer will result in fewer calls to read incoming bytes
+    /// The buffer passed to `Segment::pull()` controls how many bytes are read
+    /// at a time. It must contain at least one byte to read nonempty segments.
+    /// A large buffer will result in fewer calls to read incoming bytes
     /// at the cost of memory usage. You should consider this trade off when
     /// deciding the size of your buffer.
     #[inline]
@@ -161,8 +162,10 @@ impl<R: Read> Decoder<R> {
     /// be called immediately after first pulling a `Header::Text(len)` from
     /// the wire and `len` must be provided to this function from that value.
     ///
-    /// The `buf` parameter provides a buffer used when reading in the segmented
-    /// text. A large buffer will result in fewer calls to read incoming bytes
+    /// The buffer passed to `Segment::pull()` controls how many bytes are read
+    /// at a time. At least four bytes suffice for all valid UTF-8 text. Smaller
+    /// buffers return a syntax error if they cannot make progress on the input.
+    /// A large buffer will result in fewer calls to read incoming bytes
     /// at the cost of memory usage. You should consider this trade off when
     /// deciding the size of your buffer.
     #[inline]
