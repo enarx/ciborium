@@ -130,6 +130,11 @@ impl<'r, R: Read, P: Parser> Segment<'r, R, P> {
     /// Gets the next parsed chunk within the segment
     ///
     /// Returns `Ok(None)` when all chunks have been read.
+    ///
+    /// Returns a syntax error if data remains but the buffer cannot hold any
+    /// new bytes after the parser's saved prefix. A buffer of at least one byte
+    /// suffices for bytes; at least four bytes suffices for all valid UTF-8 text.
+    /// Smaller text buffers work when they can make progress on the input.
     #[inline]
     pub fn pull<'a>(
         &mut self,
@@ -148,6 +153,11 @@ impl<'r, R: Read, P: Parser> Segment<'r, R, P> {
         let size = min(buffer.len(), prev + self.unread);
         let full = &mut buffer[..size];
         let next = &mut full[min(size, prev)..];
+
+        // A nonempty segment must consume new bytes on every successful pull.
+        if next.is_empty() {
+            return Err(Error::Syntax(self.offset));
+        }
 
         // Read additional bytes.
         self.reader.read_exact(next)?;

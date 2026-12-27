@@ -798,6 +798,13 @@ where
 /// Deserializes as CBOR from a type with [`impl
 /// ciborium_io::Read`](ciborium_io::Read), using a caller-specific buffer as a
 /// temporary scratch space.
+///
+/// Segmented decoding needs at least one scratch byte for byte strings and
+/// at least four bytes for all valid UTF-8 text. Smaller buffers work when they
+/// can make progress on the input; otherwise a syntax error is returned.
+/// Visitors that require a complete value, rather than an owned chunked value,
+/// may need scratch space large enough for the entire string or byte string.
+/// Empty strings and byte strings do not require scratch space.
 #[inline]
 pub fn from_reader_with_buffer<T: de::DeserializeOwned, R: Read>(
     reader: R,
@@ -840,6 +847,8 @@ where
 }
 
 /// Returns a deserializer with a specified scratch buffer
+///
+/// See [`from_reader_with_buffer`] for scratch buffer sizing and errors.
 #[inline]
 pub fn deserializer_from_reader_with_buffer<R: Read>(
     reader: R,
@@ -860,6 +869,8 @@ where
 /// will result in [`Error::RecursionLimitExceeded`] .
 ///
 /// Set a high recursion limit at your own risk (of stack exhaustion)!
+///
+/// See [`from_reader_with_buffer`] for scratch buffer sizing and errors.
 #[inline]
 pub fn deserializer_from_reader_with_buffer_and_recursion_limit<R: Read>(
     reader: R,
